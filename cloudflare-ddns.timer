@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Cloudflare Dynamic DNS Updater every 5 minutes
+Requires=cloudflare-ddns.service
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

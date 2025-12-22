@@ -1,0 +1,13 @@
+# Variables de entorno con credenciales
+.env
+
+# Certificados SSL
+letsencrypt/
+
+# Logs
+*.log
+logs/
+
+# Backups
+*.backup
+*.bak
