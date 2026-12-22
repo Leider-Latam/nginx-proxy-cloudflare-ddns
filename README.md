@@ -96,6 +96,7 @@ TZ=America/Santiago
 
 ```bash
 chmod +x ddns-update.sh
+chmod 600 .env   # contiene el token: sólo su dueño debe leerlo
 mkdir -p logs
 ```
 
@@ -211,7 +212,7 @@ Después de iniciar los contenedores Docker:
 **1. El script DDNS no se ejecuta:**
 - Verifica que el timer esté activo: `systemctl status cloudflare-ddns.timer`
 - Revisa los logs: `journalctl -u cloudflare-ddns.service -f`
-- Asegúrate de que el archivo `.env` tenga los permisos correctos
+- Asegúrate de que el archivo `.env` tenga los permisos correctos (`600`, del usuario que corre el script)
 
 **2. Errores de API de Cloudflare:**
 - Verifica que las credenciales en `.env` sean correctas

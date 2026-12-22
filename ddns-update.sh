@@ -71,31 +71,27 @@ fi
 # - *.app.tudominio.com
 DDNS_RECORDS="${DDNS_RECORDS:-@}"
 
+# Verifica que el valor sea una dirección IPv4
+is_ipv4() {
+    local octet='(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'
+    [[ "$1" =~ ^${octet}\.${octet}\.${octet}\.${octet}$ ]]
+}
+
 # Obtener IP pública actual
 get_public_ip() {
-    # Intentar múltiples servicios para mayor confiabilidad
-    local ip=""
-    
-    # Intentar con ipify
-    ip=$(curl -s -4 https://api.ipify.org 2>/dev/null)
-    if [ -n "$ip" ]; then
-        echo "$ip"
-        return 0
-    fi
-    
-    # Intentar con icanhazip
-    ip=$(curl -s -4 https://icanhazip.com 2>/dev/null | tr -d '\n')
-    if [ -n "$ip" ]; then
-        echo "$ip"
-        return 0
-    fi
-    
-    # Intentar con cloudflare
-    ip=$(curl -s -4 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | grep 'ip=' | cut -d'=' -f2)
-    if [ -n "$ip" ]; then
-        echo "$ip"
-        return 0
-    fi
+    # Intentar múltiples servicios. Uno que falla puede responder una página
+    # de error: sólo se acepta una IPv4, y si no lo es se prueba el siguiente.
+    local url ip
+    for url in https://api.ipify.org https://icanhazip.com https://1.1.1.1/cdn-cgi/trace; do
+        ip=$(curl -sf -4 --max-time 10 "$url" 2>/dev/null) || continue
+        if [[ "$url" == */trace ]]; then
+            ip=$(sed -n 's/^ip=//p' <<< "$ip")
+        fi
+        if is_ipv4 "$ip"; then
+            echo "$ip"
+            return 0
+        fi
+    done
     
     return 1
 }
@@ -234,8 +230,7 @@ main() {
     log "Iniciando verificación de IP..."
     
     # Obtener IP pública actual
-    CURRENT_IP=$(get_public_ip)
-    if [ $? -ne 0 ] || [ -z "$CURRENT_IP" ]; then
+    if ! CURRENT_IP=$(get_public_ip); then
         log_error "No se pudo obtener la IP pública"
         exit 1
     fi
